@@ -1,0 +1,41 @@
+[Unit]
+Description=Prometheus exporter for supervisord
+Documentation=https://github.com/salimd/supervisord_exporter
+# Unit name differs by distro: supervisor.service on Debian/Ubuntu,
+# supervisord.service on RHEL. Listing both is harmless -- After= on a unit that
+# does not exist is ignored, and neither is required for the exporter to start.
+After=network-online.target supervisor.service supervisord.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Flags and SUPERVISORD_PASSWORD live here; see README.
+EnvironmentFile=-/etc/default/supervisord_exporter
+ExecStart=/usr/local/bin/supervisord_exporter $SUPERVISORD_EXPORTER_OPTS
+Restart=on-failure
+RestartSec=5s
+
+# systemd allocates a throwaway user, so there is no account to create or
+# maintain. Swap for an explicit User=/Group= if your policy requires one.
+DynamicUser=yes
+
+# The exporter reads no files, writes nothing, and needs no capabilities: it
+# only makes an outbound HTTP request and serves one.
+CapabilityBoundingSet=
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

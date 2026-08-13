@@ -1,0 +1,41 @@
+groups:
+  - name: supervisor
+    rules:
+      # Catches STOPPED, EXITED, BACKOFF and FATAL alike, unlike a
+      # STOPPED-only gauge.
+      - alert: SupervisorProcessNotRunning
+        expr: supervisor_process_up == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Supervisor process {{ $labels.name }} is not running"
+          description: "{{ $labels.name }} (group {{ $labels.group }}) has been out of RUNNING for 2m."
+
+      # FATAL means supervisord gave up restarting it. Page faster.
+      - alert: SupervisorProcessFatal
+        expr: supervisor_process_state == 200
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Supervisor process {{ $labels.name }} is FATAL"
+          description: "supervisord stopped retrying {{ $labels.name }} (group {{ $labels.group }}). Check supervisor_process_exit_status for the last exit code."
+
+      - alert: SupervisorProcessFlapping
+        expr: changes(supervisor_process_start_time_seconds[15m]) > 3
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Supervisor process {{ $labels.name }} is restarting repeatedly"
+          description: "{{ $labels.name }} (group {{ $labels.group }}) restarted {{ $value }} times in 15m."
+
+      - alert: SupervisordDown
+        expr: supervisord_up == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "supervisord_exporter cannot reach supervisord on {{ $labels.instance }}"
+          description: "The XML-RPC endpoint has been unreachable for 5m; process state is unknown."
